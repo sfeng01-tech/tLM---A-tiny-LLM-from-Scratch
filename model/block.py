@@ -1,6 +1,6 @@
 import torch.nn as nn
 from utilities.config import embed_size
-from transformer import MultiHead, ForwardLayer
+from .transformer import MultiHead, ForwardLayer
 
 class Block(nn.Module):
   def __init__(self, n_heads):

@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 from torch.nn import functional as F
 from utilities.config import context, embed_size, n_layers, n_heads, BIAS, device, vocab_size
-from block import Block
+from .block import Block
 
 class GPT(nn.Module):
   def __init__(self):
