@@ -23,18 +23,24 @@ class GradientSynchronizer:
             self._register_hooks()
 
     def _register_hooks(self) -> None:
-        def hook(grad: torch.Tensor) -> torch.Tensor:
+        def hook(parameter: torch.Tensor) -> None:
+            """Run after autograd has safely accumulated ``parameter.grad``."""
+            grad = parameter.grad
+            if grad is None:
+                return
             # Only builtin supports async work; other algorithms stay correct but sync here.
             if self.algorithm == "builtin":
                 work = all_reduce_mean(grad, self.algorithm, async_op=True)
                 self.pending.append((grad, work))
             else:
                 all_reduce_mean(grad, self.algorithm)
-            return grad
 
         for parameter in self.model.parameters():
             if parameter.requires_grad:
-                self.handles.append(parameter.register_hook(hook))
+                # A standard tensor hook runs before `.grad` accumulation. This
+                # post-accumulate hook makes the async collective operate on the
+                # exact tensor the optimizer will consume after `synchronize()`.
+                self.handles.append(parameter.register_post_accumulate_grad_hook(hook))
 
     def synchronize(self) -> None:
         """Finish hook-launched work, or reduce every completed gradient now."""
