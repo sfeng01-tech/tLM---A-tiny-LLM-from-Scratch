@@ -106,6 +106,20 @@ Manual and native runs write CSV timings under `minimal-ddp/`. Compare only
 rows with the same hardware, world size, per-rank batch size, sequence length,
 warm-up, and precision.
 
+### Benchmark results
+
+The following local CPU/Gloo run used two ranks, a per-rank batch size of one,
+a sequence length of 64, five warm-up steps, and 20 measured steps. These
+charts are a communication-behavior comparison rather than a GPU scaling claim.
+
+Native DDP with `static_graph` and `gradient_as_bucket_view` was the fastest
+configuration at 66.8 ms/step. Manual builtin all-reduce with gradient hooks
+took 71.9 ms/step, versus 112.6 ms/step without hooks.
+
+![Manual tLM DDP all-reduce and hook comparison](assets/ddp/manual_matrix.png)
+
+![Manual builtin versus native PyTorch DDP](assets/ddp/native_comparison.png)
+
 
 ## Next Steps:
 - Complete Notes.md
