@@ -27,6 +27,86 @@ Opensource Wikipedia Data
 - **Python** (Programming)
 - **Weights and Biases** (Experiment Tracking)
 
+## Setup
+
+This project uses [uv](https://docs.astral.sh/uv/) for Python dependency and
+virtual-environment management. It installs PyTorch, SentencePiece, NumPy,
+tqdm, and Weights & Biases into `.venv`.
+
+```bash
+uv sync
+```
+
+Run project commands through the managed environment:
+
+```bash
+uv run python main.py
+```
+
+## Distributed tLM experiments
+
+`minimal-ddp/` contains two ways to train this repository's tLM/GPT across
+multiple processes. Each rank owns a full 19.8M-parameter model replica,
+processes different token batches, averages gradients, and verifies that the
+replicas match after training.
+
+### Manual minimal DDP
+
+`minimal-ddp/benchmark.py` exposes the mechanics of data parallelism. It can
+compare synchronization after `backward()` against parameter-gradient hooks,
+and it can use several all-reduce implementations:
+
+- `builtin` — PyTorch backend collective; this is the useful performance baseline.
+- `reduce_broadcast` — sum at rank 0, then broadcast.
+- `point_to_point` — explicit send/receive reduce plus broadcast.
+- `reduce_scatter_all_gather` — compose all-reduce from two collectives.
+- `ring` — a transparent hand-written ring all-reduce.
+
+The `--hooks` mode registers an autograd hook for each parameter. With the
+builtin collective it launches asynchronous all-reduce as each gradient becomes
+ready, allowing communication to overlap with the rest of backward computation.
+Without hooks, it waits until all gradients are produced and synchronizes them
+afterward.
+
+```bash
+uv run torchrun --nnodes=1 --nproc_per_node=2 \
+  --master_addr=127.0.0.1 --master_port=29500 \
+  minimal-ddp/benchmark.py --algorithm builtin --hooks \
+  --batch-size 2 --sequence-length 128
+```
+
+Run the complete manual matrix (five algorithms × hook/no-hook):
+
+```bash
+NPROC=4 STEPS=50 uv run ./minimal-ddp/run_matrix.sh
+```
+
+### Native PyTorch DDP
+
+`minimal-ddp/native_ddp.py` wraps the same tLM model with
+`torch.nn.parallel.DistributedDataParallel`. Native DDP automatically registers
+gradient hooks, groups gradients into buckets, overlaps optimized collectives
+with backward computation, and handles reducer coordination.
+
+```bash
+uv run torchrun --nnodes=1 --nproc_per_node=2 \
+  --master_addr=127.0.0.1 --master_port=29501 \
+  minimal-ddp/native_ddp.py --static-graph --gradient-as-bucket-view \
+  --batch-size 2 --sequence-length 128
+```
+
+Tune native DDP with `--bucket-cap-mb`, `--static-graph`, and
+`--gradient-as-bucket-view`. Run its default benchmark with:
+
+```bash
+NPROC=4 STEPS=50 uv run ./minimal-ddp/run_native.sh
+```
+
+Manual and native runs write CSV timings under `minimal-ddp/`. Compare only
+rows with the same hardware, world size, per-rank batch size, sequence length,
+warm-up, and precision.
+
+
 ## Next Steps:
 - Complete Notes.md
 - Distributed training using Deepseed
@@ -40,5 +120,3 @@ Opensource Wikipedia Data
 ![image](https://github.com/user-attachments/assets/7203a337-0b1a-49cb-b753-cab7b6d01d62)
 ### 2. Val Loss Curve
 ![image](https://github.com/user-attachments/assets/a0faf203-80c5-4b5c-ac02-e61aa42e5372)
-
-

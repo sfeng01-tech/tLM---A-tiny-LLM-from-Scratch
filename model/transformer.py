@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 from utilities.config import embed_size, BIAS, dropout
-from attention import AttentionHead
+from .attention import AttentionHead
 
 class ForwardLayer(nn.Module):
   def __init__(self,embed_size):

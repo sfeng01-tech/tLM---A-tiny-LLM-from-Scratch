@@ -1,0 +1,16 @@
+[project]
+name = "tlm-tiny-llm"
+version = "0.1.0"
+description = "A tiny GPT-style language model and DDP communication experiments"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "numpy>=2.0.0",
+    "sentencepiece>=0.2.0",
+    "torch>=2.8.0",
+    "tqdm>=4.67.0",
+    "wandb>=0.21.0",
+]
+
+[tool.uv]
+package = false

@@ -1,10 +1,11 @@
 import torch
-from main import model
-from utilities.helper import encode_decode_tokenizer, get_optimizer_groups
 
 # ARCHITECTURE_PARAMS
 # vocab size
-_, _, vocab_size = encode_decode_tokenizer()
+# The checked-in SentencePiece model has this vocabulary size. Keeping model
+# architecture configuration independent of `main` makes the GPT class usable
+# from distributed workers as well as the single-process entry point.
+vocab_size = 4096
 batch_size = 64 # 8 to 128 and beyond
 # max no. of tokens that can be processed
 context = 512
@@ -39,11 +40,3 @@ dtype = torch.bfloat16
 # DEVICE
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print("Available device is:",device)
-
-
-# optimizer parameters
-optimizer_groups = get_optimizer_groups(model)
-# Declare optimizer and apply weight decay
-optimizer = torch.optim.AdamW(optimizer_groups, lr=lr, betas=(0.9, 0.99))
-# Declare scheduler to change learning rate through the training
-scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, train_iters, eta_min=lr/10)

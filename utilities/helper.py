@@ -1,7 +1,7 @@
 import torch
 # tokenizer
 import sentencepiece as spm
-from config import weight_decay, device
+from .config import weight_decay, device
 
 # Return a batch of either training or evaluation data
 def get_batch(split,device,context,train_data,val_data,batch_size):
